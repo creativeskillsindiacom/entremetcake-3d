@@ -374,7 +374,7 @@ section { position: relative; }
 body.is-loading .topbar, body.is-loading .frame, body.is-loading main { opacity: 0; pointer-events: none; }
 .no-webgl { position: fixed; inset: 0; z-index: 300; display: grid; place-content: center; text-align: center; padding: 24px; background: var(--deep); }
 
-/* ===== Entrecake additions ===== */
+/* ===== Entremetcake additions ===== */
 .hero-title { bottom: 9vh; }
 .hero-tag { position: absolute; left: 50%; bottom: 4.6vh; transform: translateX(-50%); margin: 0; white-space: nowrap; font-size: 12px; color: var(--ink); opacity: .85; pointer-events: none; }
 .card .bag-wrap { bottom: 16%; width: 82%; }

@@ -1,4 +1,4 @@
-# Entrecake — entremets, layer by layer
+# Entremetcake — entremets, layer by layer
 
 A scroll-driven 3D showcase for French entremets, built on the same engine and choreography as the Lay's "Crunch Lab" concept (Vite · Three.js · GSAP ScrollTrigger · Lenis).
 
