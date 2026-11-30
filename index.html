@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#730a28" />
+  <title>Entrecake — Entremets, layer by layer</title>
+  <meta name="description" content="Entrecake: glazed French entremets and petits gâteaux. Explore every layer in 3D, build a box of three and pre-order your cake." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%232a120b'/%3E%3Ccircle cx='32' cy='32' r='27' fill='none' stroke='%23e2be62' stroke-width='2'/%3E%3Cpath d='M20 34h24a12 12 0 1 0-3 8' fill='none' stroke='%23f6ead2' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
+</head>
+<body class="is-loading" data-header="dark">
+  <canvas id="webgl" aria-hidden="true"></canvas>
+
+  <!-- ===== Preloader ===== -->
+  <div id="preloader" aria-live="polite">
+    <div class="pl-top">
+      <span class="mono">ENTRECAKE</span>
+      <span class="mono pl-status">TEMPERING CHOCOLATE</span>
+    </div>
+    <div class="pl-center">
+      <div class="pl-word" aria-hidden="true"><span>GLAZ</span><span>ING</span></div>
+    </div>
+    <div class="pl-bottom">
+      <div class="pl-count"><span class="pl-num">000</span><span class="pl-pct">%</span></div>
+      <div class="pl-bar"><i></i></div>
+      <span class="mono pl-hint">TURN THE SOUND ON FOR THE CRUNCH</span>
+    </div>
+  </div>
+
+  <!-- ===== Fixed frame ===== -->
+  <div class="frame" aria-hidden="true">
+    <i class="plus tl"></i><i class="plus tr"></i><i class="plus bl"></i><i class="plus br"></i>
+  </div>
+
+  <!-- ===== Header ===== -->
+  <header class="topbar">
+    <a class="brand" href="#flavors" aria-label="Entrecake home">
+      <span class="badge" aria-hidden="true">
+        <svg viewBox="0 0 64 64">
+          <defs>
+            <radialGradient id="lg" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#5a2e1c"/><stop offset="1" stop-color="#1e0c06"/></radialGradient>
+          </defs>
+          <circle cx="32" cy="32" r="30" fill="url(#lg)"/>
+          <circle cx="32" cy="32" r="27" fill="none" stroke="#e2be62" stroke-width="1.6"/>
+          <ellipse cx="24" cy="18" rx="12" ry="5" fill="#fff" opacity=".14" transform="rotate(-20 24 18)"/>
+          <text x="32" y="43" text-anchor="middle" font-family="Pacifico" font-size="30" fill="#f6ead2">e</text>
+        </svg>
+      </span>
+      <span class="brand-txt">
+        <span class="mono">ENTRECAKE</span>
+        <span class="mono brand-sub"></span>
+      </span>
+    </a>
+
+    <nav class="pill-nav" aria-label="Sections">
+      <span class="pill-ind" aria-hidden="true"></span>
+      <a href="#flavors" data-sec="flavors" class="is-active">Flavours</a>
+      <a href="#inside" data-sec="inside">Inside</a>
+      <a href="#shop" data-sec="shop">Shop</a>
+      <a href="#range" data-sec="range">Vitrine</a>
+      <a href="#qa" data-sec="qa">Q&amp;A</a>
+      <a href="#join" data-sec="join">Join</a>
+    </nav>
+
+    <div class="tb-right">
+      <button class="chip-btn sound" aria-pressed="false" aria-label="Toggle sound">
+        <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="mono sound-txt">OFF</span>
+      </button>
+      <button class="chip-btn basket" aria-label="Basket">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18l-1.2 9.5a2 2 0 0 1-2 1.5H6.2a2 2 0 0 1-2-1.5z"/><path d="M7 10a5 5 0 0 1 10 0"/></svg>
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="sr-only basket-count">0 items</span>
+      </button>
+      <a class="cta" href="#join">Pre-order</a>
+    </div>
+  </header>
+
+  <main id="smooth">
+    <!-- ===== Hero carousel ===== -->
+    <section id="flavors" class="hero" data-theme="dark" data-sub="">
+      <p class="hint mono">DRAG TO BROWSE &nbsp;•&nbsp; CLICK TO SLICE &nbsp;•&nbsp; SCROLL TO EXPLORE</p>
+      <div class="hero-stage" aria-label="Entremet carousel" role="region"></div>
+      <div class="hero-shadow" aria-hidden="true"></div>
+      <button class="arrow prev" aria-label="Previous flavour"><svg viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+      <button class="arrow next" aria-label="Next flavour"><svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg></button>
+      <h1 class="hero-title" aria-live="polite"></h1>
+      <p class="hero-tag mono" aria-live="polite"></p>
+      <div class="hero-num outline" aria-hidden="true">05</div>
+      <button class="autoplay" aria-pressed="true">
+        <span class="ap-ring"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/></svg><span class="ap-icon"></span></span>
+        <span class="mono">AUTOPLAY</span>
+      </button>
+    </section>
+
+    <!-- ===== Story ===== -->
+    <section id="inside" class="story" data-theme="dark" data-sub="INSIDE THE ENTREMET">
+      <div class="story-pin">
+        <div class="story-backdrop outline" aria-hidden="true"></div>
+        <div class="story-copy">
+          <div class="chapter-bar">
+            <span class="cb-cur mono">01</span>
+            <span class="cb-track"><i></i></span>
+            <span class="cb-total mono">04</span>
+          </div>
+          <div class="chapters">
+            <article class="chapter is-on" data-i="0">
+              <p class="eyebrow mono"><i></i>CHAPTER 01 — THE GLAZE</p>
+              <h2 class="display">MIRROR,<br>MIRROR</h2>
+              <p class="lede">The cake is frozen hard, then the glaze goes on in one pour. It sets the moment it touches, leaving a shine you can see your reflection in. Some flavours get a velvet coat instead: cocoa butter sprayed onto the frozen surface.</p>
+            </article>
+            <article class="chapter" data-i="1">
+              <p class="eyebrow mono"><i></i>CHAPTER 02 — THE MOUSSE</p>
+              <h2 class="display">LIGHT<br>AS AIR</h2>
+              <p class="lede">Most of an entremet is mousse: cream whipped and folded into chocolate or fruit, then set in a mould so every edge comes out sharp.</p>
+            </article>
+            <article class="chapter" data-i="2">
+              <p class="eyebrow mono"><i></i>CHAPTER 03 — THE INSERT</p>
+              <h2 class="display">THE HIDDEN<br>HEART</h2>
+              <p class="lede">A frozen disc of crémeux or fruit confit is pressed into the mousse before it sets. You can't see it from the outside. That's the point.</p>
+            </article>
+            <article class="chapter" data-i="3">
+              <p class="eyebrow mono"><i></i>CHAPTER 04 — THE BASE</p>
+              <h2 class="display">CRUNCH<br>UNDERNEATH</h2>
+              <p class="lede">A layer of feuilletine or praline crunch sits on a dacquoise or sponge. It's the last thing to go in the mould and the first thing on your fork.</p>
+            </article>
+          </div>
+        </div>
+        <div class="hotspots" aria-hidden="true"></div>
+        <aside class="chapter-rail" aria-label="Chapters">
+          <div class="cr-line"></div>
+          <button class="cr-btn is-on" data-i="0" aria-label="The glaze"><svg viewBox="0 0 24 24"><path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg><span class="cr-label"><b class="mono">01 THE GLAZE</b><span>Mirror finish</span></span></button>
+          <button class="cr-btn" data-i="1" aria-label="The mousse"><svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.6-8A5.5 5.5 0 0 1 17 9a4.5 4.5 0 0 1 .5 9z"/></svg><span class="cr-label"><b class="mono">02 THE MOUSSE</b><span>Light as air</span></span></button>
+          <button class="cr-btn" data-i="2" aria-label="The insert"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="cr-label"><b class="mono">03 THE INSERT</b><span>The hidden heart</span></span></button>
+          <button class="cr-btn" data-i="3" aria-label="The base"><svg viewBox="0 0 24 24"><path d="M3 9l9-4 9 4-9 4z"/><path d="M3 13l9 4 9-4"/><path d="M3 17l9 4 9-4"/></svg><span class="cr-label"><b class="mono">04 THE BASE</b><span>Crunch underneath</span></span></button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===== Shard storm ===== -->
+    <section class="storm" data-theme="dark" data-sub="">
+      <div class="storm-pin">
+        <h2 class="storm-title display"><span>LAYER BY</span><span class="outline">LAYER</span></h2>
+        <p class="mono storm-sub">TEMPERED CHOCOLATE · GOLD LEAF · FRESH BERRIES</p>
+      </div>
+    </section>
+
+    <!-- ===== The Wall ===== -->
+    <section id="shop" class="wall" data-theme="light" data-sub="">
+      <div class="wall-head">
+        <div>
+          <p class="mono eyebrow-plain">THE WALL — PICK A CAKE, ANY CAKE</p>
+          <h2 class="display wall-title">GRAB<br>A CAKE</h2>
+        </div>
+        <p class="wall-note">Tilt a card, press it, tap the cake. Hit <span class="mini-plus">+</span> to drop a petit gâteau into your box.</p>
+      </div>
+      <div class="wall-grid"></div>
+    </section>
+
+    <!-- ===== Build a box ===== -->
+    <section class="box" data-theme="dark" data-sub="BUILD-A-BOX — PETITS GÂTEAUX">
+      <div class="box-inner">
+        <div class="box-left">
+          <h2 class="cond box-title">BUILD YOUR<br><span class="box-3">3</span> BOX &amp;<br><span class="outline-cream">SAVE $4.50</span></h2>
+          <div class="box-grid"></div>
+          <p class="mono box-foot">TAP A CAKE — OR DRAG IT INTO THE BOX</p>
+        </div>
+        <div class="box-right">
+          <div class="tray">
+            <div class="tray-glow"></div>
+            <div class="tray-slots">
+              <div class="slot" data-s="0"></div><div class="slot" data-s="1"></div><div class="slot" data-s="2"></div>
+            </div>
+            <p class="tray-empty mono">YOUR BOX · <b class="tray-n">0</b>/3</p>
+          </div>
+          <button class="box-cta" disabled>
+            <span class="cond">ADD TO BASKET</span>
+            <s class="cond">$28.50</s>
+            <b class="cond">$24.00</b>
+          </button>
+          <p class="mono box-foot right">CONCEPT ONLY — NOTHING IS CHARGED</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== The Vitrine ===== -->
+    <section id="range" class="rack" data-theme="light" data-sub="">
+      <div class="rack-bgword outline-dark" aria-hidden="true">VITRINE</div>
+      <div class="rack-head">
+        <div>
+          <p class="mono eyebrow-plain">THE VITRINE — <span class="rack-count">09</span> ENTREMETS</p>
+          <h2 class="display rack-title">PICK YOUR<br>CAKE</h2>
+        </div>
+        <p class="rack-note">Drag the shelf to browse. Run your cursor through the cakes. Tap one to spin it and see inside.</p>
+      </div>
+      <div class="rack-viewport">
+        <div class="rack-track"></div>
+        <div class="rack-shelf" aria-hidden="true"><i class="bolt l"></i><i class="bolt r"></i></div>
+      </div>
+      <div class="rack-wheel">
+        <span class="mono rw-count">03 / 09</span>
+        <div class="rw-ruler"><div class="rw-ticks"></div><i class="rw-needle"></i></div>
+        <span class="mono rw-hint">DRAG THE WHEEL</span>
+      </div>
+    </section>
+
+    <!-- ===== Q&A ===== -->
+    <section id="qa" class="qa" data-theme="light" data-sub="">
+      <div class="qa-inner">
+        <div>
+          <p class="mono eyebrow-plain">Q&amp;A — ASKED A LOT</p>
+          <h2 class="display qa-title">SWEET<br>QUESTIONS</h2>
+        </div>
+        <div class="qa-list">
+          <details open><summary>What exactly is an entremet?</summary><p>A French layered mousse cake. From the bottom up: a sponge or dacquoise base, a crunchy layer, a mousse body with a hidden insert (crémeux or fruit confit), and a mirror glaze or velvet finish on top.</p></details>
+          <details><summary>How should I store it?</summary><p>Keep it in the fridge and eat it within 48 hours. Take it out 15–20 minutes before serving. Entremets taste best cold, around 4–8°C, when the mousse is set but soft.</p></details>
+          <details><summary>How many people does a cake serve?</summary><p>Our entremets are built in three tiers (9, 7 and 5 inches) and serve about 35. Each tier has its own base, crunch, insert and mousse, and sits on a thin gold board. A petit gâteau is the same recipe in a single-serve size, which is what goes in the Build-a-Box.</p></details>
+          <details><summary>What about allergens?</summary><p>Most of our entremets contain dairy, eggs and gluten, and our dacquoise bases are made with almonds or hazelnuts. Tell us about allergies when you order and we'll tell you what's safe.</p></details>
+          <details><summary>Why is it so shiny?</summary><p>Mirror glaze. The cake is frozen to −18°C and the glaze is poured over in one go, so it sets instantly into a glassy coat. Velvet finishes use sprayed cocoa butter on the same frozen surface.</p></details>
+          <details><summary>How far ahead should I order?</summary><p>Each cake takes two to three days to build: every layer of every tier has to set before the next goes on, and the tiers are glazed separately before stacking. Order at least 72 hours ahead.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Join ===== -->
+    <section id="join" class="join" data-theme="dark" data-sub="">
+      <div class="join-inner">
+        <p class="mono eyebrow-plain">JOIN — FIRST SLICE OF NEW FLAVOURS</p>
+        <h2 class="display join-title">GET THE FIRST<br><span class="outline">SLICE</span></h2>
+        <form class="join-form" novalidate>
+          <label class="sr-only" for="join-email">Email</label>
+          <input id="join-email" type="email" placeholder="you@email.com" autocomplete="email" required />
+          <button type="submit">Count me in</button>
+        </form>
+        <p class="join-msg mono" role="status"></p>
+      </div>
+      <footer class="foot">
+        <span class="mono">ENTRECAKE © 2026</span>
+        <span class="mono">ENTREMETS · PETITS GÂTEAUX · MADE TO ORDER</span>
+        <a class="mono" href="#flavors">BACK TO TOP ↑</a>
+      </footer>
+    </section>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
