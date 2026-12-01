@@ -23,7 +23,7 @@ npm run dev
 ## Where things live
 
 - `src/flavors.js` — the 9 entremets: colours, glaze finish (mirror / velvet), layer colours and names, decorations, prices.
-- `src/cake.js` — 3D three-tier entremet (9" / 7" / 5"): glazed tiers on thin gold boards, glaze drips, piped chantilly and fruit on the ledges, a decorated crown, a slice through all three tiers, contact shadow.
+- `src/cake.js` — 3D entremet modelled on real patisserie cakes: one low 8" drum (or a dome) with straight sides, a clean mirror or velvet finish, a crumb / nut / pearl collar round the base, a crescent of decor on top, a thin gold board, and a slice that slides out to show base, crunch, two inserts and mousse.
 - `src/textures.js` — generated cross-section and glaze textures.
 - `src/ingredients.js` — procedural raspberries, pistachios, mango, cherries, macarons, gold leaf and so on.
 - `src/bits.js` — the instanced shards / gold / berries.
@@ -35,7 +35,7 @@ npm run dev
 - Popular flavours (chocolate, raspberry, caramel, strawberry; chocolate-hazelnut; red fruits; matcha; mango-passion; pistachio-raspberry; yuzu): [delifrance.com](https://delifrance.com/blog/post/layer-cakes-the-dessert-that-ticks-every-box), [aftouch-cuisine.com](https://aftouch-cuisine.com/cat4-recettes/entremets.html), [lapatisseriecyrillignac.com](https://lapatisseriecyrillignac.com/en/pastries/548-saint-honore-raspberry-pistachio-lignac.html), [lejournaldupatissier.com](https://www.lejournaldupatissier.com/praline-yuzu-entremets), [laduree.fr](https://laduree.fr/en/our-pastries-and-entremets)
 - Finishes (mirror glaze on a cake frozen to −18°C, velvet spray, gold leaf): [patissland.fr](https://patissland.fr/en/collections/spray-velours), [Barry Callebaut — velvet sprays](https://www.barry-callebaut.com/en-US/artisans/ibc/adding-color-and-texture-frozen-desserts-velvet-sprays)
 
-Prices ($320 for a three-tier cake that serves about 35, $9.50 a petit gâteau) are placeholders. Set the real ones in `src/flavors.js`.
+Prices ($68 for an 8-inch entremet that serves 8–10, $9.50 a petit gâteau) are placeholders. Set the real ones in `src/flavors.js`.
 
 ## Look and lighting
 

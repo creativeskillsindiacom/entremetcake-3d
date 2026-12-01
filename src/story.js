@@ -8,26 +8,28 @@ const WORDS = ['GLAZE', 'MOUSSE', 'HEART', 'BASE'];
 
 // Callouts per chapter. p = point in the cake's local space (see cake.js),
 // b/s = label + line (functions get the active flavor).
+const COLLAR = { pearl: 'Pearls pressed round the base', chop: 'Chopped nuts round the base', flake: 'Toasted coconut round the base' };
+
 const HOTSPOTS = [
   [
-    { p: surfacePoint(Math.PI, 0.45, 1.0, 2), side: 'left', b: () => 'MIRROR GLAZE', s: (f) => (f.finish === 'mirror' ? 'Poured over each frozen tier' : 'Velvet-sprayed at −18°C') },
-    { p: surfacePoint(0, 0, 1.25, 2), side: 'right', b: () => 'HAND-PLACED CROWN', s: (f) => f.decor.map(([t]) => t).filter((t, i, a) => a.indexOf(t) === i).join(' · ') },
-    { p: surfacePoint(1.9, 0.9, 1.05, 0), side: 'right', b: () => 'THREE TIERS', s: () => '9 · 7 · 5 inch · serves 35' },
+    { p: surfacePoint(-1.2, 0.35, 1.0), side: 'left', b: () => 'MIRROR GLAZE', s: (f) => (f.finish === 'mirror' ? 'Poured over the frozen cake' : 'Velvet-sprayed at −18°C') },
+    { p: surfacePoint(Math.PI + 0.35, 0.7, 1.15), side: 'right', b: () => 'HAND-PLACED DECOR', s: (f) => f.decor.map(([t]) => t).filter((t, i, a) => a.indexOf(t) === i).join(' · ') },
+    { p: surfacePoint(1.5, 1.02, 0.1), side: 'right', b: () => 'THE COLLAR', s: (f) => COLLAR[f.collar.kind] },
   ],
   [
-    { p: cutPoint(0.75, 0.8, 1), side: 'left', b: () => 'MOUSSE', s: (f) => f.mousseName },
-    { p: cutPoint(0.99, 0.99, 2), side: 'right', b: () => 'GLAZE SHELL', s: () => 'A millimetre of shine' },
-    { p: cutPoint(0.95, 0.35, 0), side: 'left', b: () => 'SET IN A MOULD', s: () => 'Sharp edges, no seams' },
+    { p: cutPoint(0.88, 0.78), side: 'left', b: () => 'MOUSSE', s: (f) => f.mousseName },
+    { p: cutPoint(0.99, 0.99), side: 'right', b: () => 'GLAZE SHELL', s: () => 'A millimetre of shine' },
+    { p: cutPoint(0.95, 0.35), side: 'left', b: () => 'SET IN A MOULD', s: () => 'Sharp edges, no seams' },
   ],
   [
-    { p: cutPoint(0.35, 0.55, 0), side: 'left', b: () => 'THE INSERT', s: (f) => f.insertName },
-    { p: cutPoint(0.4, 0.55, 1), side: 'right', b: () => 'ONE IN EVERY TIER', s: () => 'Frozen, then sunk into the mousse' },
-    { p: cutPoint(0.3, 0.55, 2), side: 'left', b: () => 'SERVED COLD', s: () => 'Best at 4–8°C' },
+    { p: cutPoint(0.45, 0.38), side: 'left', b: () => 'INSERT · JELLY', s: (f) => f.insertName },
+    { p: cutPoint(0.5, 0.59), side: 'right', b: () => 'INSERT · CRÉMEUX', s: (f) => f.insert2Name || 'Silky crémeux' },
+    { p: cutPoint(0.2, 0.5), side: 'left', b: () => 'SERVED COLD', s: () => 'Best at 4–8°C' },
   ],
   [
-    { p: cutPoint(0.4, 0.22, 0), side: 'left', b: () => 'CRUNCH', s: (f) => f.crunchName },
-    { p: cutPoint(0.55, 0.08, 0), side: 'right', b: () => 'BASE', s: (f) => f.baseName },
-    { p: cutPoint(0.9, 1.02, 0), side: 'left', b: () => 'STACKED ON GOLD', s: () => 'Each tier on its own board' },
+    { p: cutPoint(0.45, 0.165), side: 'left', b: () => 'CRUNCH', s: (f) => f.crunchName },
+    { p: cutPoint(0.55, 0.07), side: 'right', b: () => 'BASE', s: (f) => f.baseName },
+    { p: cutPoint(0.9, 0.02), side: 'left', b: () => 'BUILT UPSIDE DOWN', s: () => 'Base goes in last, sits first' },
   ],
 ];
 

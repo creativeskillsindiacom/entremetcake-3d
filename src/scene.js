@@ -32,10 +32,10 @@ export const state = {
 // Story poses for the active cake, one per chapter.
 // 01 glaze (whole), 02 mousse, 03 insert, 04 base (slice out).
 const STORY_POSES = [
-  { x: 1.4, y: -0.1, z: 1.0, rx: 0.45, ry: -0.5, rz: -0.08, s: 1.0 },
-  { x: 1.75, y: -0.15, z: 0.3, rx: 0.32, ry: -0.65, rz: 0.03, s: 0.84 },
-  { x: 1.75, y: -0.1, z: 0.4, rx: 0.24, ry: -0.55, rz: -0.02, s: 0.84 },
-  { x: 1.75, y: 0.0, z: 0.4, rx: 0.22, ry: -0.7, rz: 0.04, s: 0.84 },
+  { x: 1.4, y: -0.05, z: 1.2, rx: 0.6, ry: -0.5, rz: -0.1, s: 1.25 },
+  { x: 1.65, y: -0.15, z: 0.4, rx: 0.42, ry: -0.65, rz: 0.04, s: 1.0 },
+  { x: 1.65, y: -0.1, z: 0.7, rx: 0.3, ry: -0.55, rz: -0.03, s: 1.0 },
+  { x: 1.65, y: 0.0, z: 0.6, rx: 0.32, ry: -0.7, rz: 0.05, s: 1.0 },
 ];
 
 export class Experience {
@@ -169,10 +169,10 @@ export class Experience {
       x: Math.sin(a) * R,
       y: -(1 - Math.cos(a)) * R * 0.3 + 0.3 + center * 0.05,
       z: -(1 - Math.cos(a)) * R * 0.75 + center * 0.4,
-      rx: 0.3 - center * 0.06,
+      rx: 0.4 - center * 0.06,
       ry: -a * 0.9 - 0.35,
       rz: -a * 0.12,
-      s: 0.58 + 0.3 * center,
+      s: 0.66 + 0.34 * center,
       o: smooth(4.2, 3.3, Math.abs(offset)),
       cut: 0,
     };
@@ -377,8 +377,8 @@ export class Experience {
       const w = 640, h = 560;
       r.setSize(w, h, false);
       const cam = new THREE.PerspectiveCamera(26, w / h, 0.1, 50);
-      cam.position.set(cut ? -0.5 : 0, cut ? 2.1 : 1.7, cut ? 6.2 : 5.3);
-      cam.lookAt(cut ? -0.5 : 0, cut ? 0.02 : 0.05, cut ? 0.3 : 0);
+      cam.position.set(cut ? -0.75 : 0, cut ? 2.7 : 2.2, cut ? 6.6 : 4.6);
+      cam.lookAt(cut ? -0.75 : 0, -0.1, cut ? 0.25 : 0);
       const out = [];
       for (let i = 0; i < textures.length; i++) {
         const cake = createCake(FLAVORS[i], textures[i]);

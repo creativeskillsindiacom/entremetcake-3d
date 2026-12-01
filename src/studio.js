@@ -54,7 +54,7 @@ export function studioEnvironment(renderer) {
   return tex;
 }
 
-// Matching direct lights. The key casts soft shadows (tiers onto tiers,
+// Matching direct lights. The key casts soft shadows (decor onto the glaze,
 // decor onto the glaze, cake onto its board).
 export function addStudioLights(scene, { shadowSize = 2048, extent = 8 } = {}) {
   const key = new THREE.DirectionalLight('#fff4e6', 2.8);

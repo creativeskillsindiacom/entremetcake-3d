@@ -1,90 +1,102 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { makeIngredient, rosetteGeometry } from './ingredients.js';
+import { makeIngredient } from './ingredients.js';
 import { instance } from './models.js';
 
-// A three-tier entremet (9", 7" and 5" tiers) on a gold presentation board.
-// Every tier is a glazed, rounded-edge drum on its own thin gold board, with
-// glaze drips, piped chantilly on the ledges and decor on top. One slice
-// (the wedge) runs through all three tiers and can slide out to show the
-// layers on the cut faces.
-export const TIERS = [
-  { r: 1.0, h: 0.52 },
-  { r: 0.78, h: 0.46 },
-  { r: 0.56, h: 0.42 },
-];
-const BOARD = 0.022;      // thin gold board under each upper tier
-const CORNER = 0.095;
-const SEG = 96;
-export const WEDGE = 0.8; // slice angle in radians
+// A real entremet, as patisseries make them: one low, wide cake (20 cm across,
+// about 6 cm tall) with dead-straight sides and a small rounded top edge — or
+// a dome for some flavours — finished in a flawless mirror glaze (no drips)
+// or a velvet spray. A collar of crumbs, chopped nuts or pearls is pressed
+// round the base, decor sits in a tight crescent on top, and it stands on a
+// thin gold board. One slice (the wedge) can slide out to show the layers.
+//
+// Scale: 1 unit = 10 cm, so the cake has radius 1.
+export const CAKE_R = 1;
+const SHAPES = {
+  drum: { h: 0.6, corner: 0.05 },
+  dome: { h: 0.82, side: 0.14 },
+};
+export const CAKE_H = SHAPES.drum.h;
+const SEG = 112;
+export const WEDGE = 0.8;            // slice angle in radians
+export const SECTION_ASPECT = 0.7;   // height / radius of the cross-section texture
 
-// stack the tiers
-let y = 0;
-TIERS.forEach((t, i) => {
-  if (i > 0) y += BOARD;
-  t.y0 = y;
-  y += t.h;
-});
-export const CAKE_R = TIERS[0].r;
-export const CAKE_H = y;              // total height of the stack
-export const SECTION_ASPECT = 0.8;    // height / radius of the cross-section texture
-
-// Layer layout per tier as fractions (radius 0..1, height 0..1), shared with
-// the cross-section texture.
+// Layer layout as fractions (radius 0..1, height 0..1), shared with the
+// cross-section texture. Bottom to top: crisp base, crunch, a jelly insert, a
+// crémeux insert, all wrapped in mousse.
 export const LAYERS = {
-  innerR: 0.9,             // mousse wraps the sides beyond this
-  base: [0.0, 0.17],       // sponge / dacquoise
-  crunch: [0.17, 0.26],    // feuilletine / praline
-  insert: [0.4, 0.68],     // crémeux / confit
-  insertR: 0.6,
+  innerR: 0.975,           // base + crunch run almost to the edge
+  base: [0.0, 0.13],       // sablé / dacquoise
+  crunch: [0.13, 0.2],     // feuilletine / praline
+  insert: [0.3, 0.45],     // fruit jelly / confit
+  insert2: [0.52, 0.66],   // crémeux
+  insertR: 0.8,
 };
 
 const half = WEDGE / 2;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const inSlice = (phi) => Math.abs(wrap(phi)) < half;
 
-// ---------- shared geometry (cached per size) ----------
-function profile(r, h) {
-  const pts = [new THREE.Vector2(0.0001, 0), new THREE.Vector2(r, 0), new THREE.Vector2(r, h - CORNER)];
-  for (let i = 1; i <= 8; i++) {
-    const a = (i / 8) * Math.PI / 2;
-    pts.push(new THREE.Vector2(r - CORNER + Math.cos(a) * CORNER, h - CORNER + Math.sin(a) * CORNER));
+// ---------- profiles ----------
+function profile(shape) {
+  const R = CAKE_R;
+  const pts = [new THREE.Vector2(0.0001, 0), new THREE.Vector2(R, 0)];
+  if (shape === 'dome') {
+    const { h, side } = SHAPES.dome;
+    pts.push(new THREE.Vector2(R, side));
+    for (let i = 1; i <= 24; i++) {
+      const a = (i / 24) * Math.PI / 2;
+      pts.push(new THREE.Vector2(Math.max(0.0001, R * Math.cos(a)), side + (h - side) * Math.sin(a)));
+    }
+  } else {
+    const { h, corner } = SHAPES.drum;
+    pts.push(new THREE.Vector2(R, h - corner));
+    for (let i = 1; i <= 8; i++) {
+      const a = (i / 8) * Math.PI / 2;
+      pts.push(new THREE.Vector2(R - corner + Math.cos(a) * corner, h - corner + Math.sin(a) * corner));
+    }
+    pts.push(new THREE.Vector2(0.0001, h));
   }
-  pts.push(new THREE.Vector2(0.0001, h));
   return pts;
 }
+const heightOf = (shape) => SHAPES[shape].h;
+// top surface height at radius r (for sitting decor on the cake)
+function surfaceY(shape, r) {
+  if (shape === 'dome') {
+    const { h, side } = SHAPES.dome;
+    return side + (h - side) * Math.sqrt(Math.max(0, 1 - (r / CAKE_R) ** 2));
+  }
+  return SHAPES.drum.h;
+}
 
+// ---------- shared geometry (cached) ----------
 const cache = {};
 function cached(key, make) { return cache[key] || (cache[key] = make()); }
 
-function sectorGeo(r, h, start, len) {
-  return cached(`lathe:${r}:${h}:${start.toFixed(3)}:${len.toFixed(3)}`, () => {
-    const g = new THREE.LatheGeometry(profile(r, h), Math.max(8, Math.round(SEG * len / (Math.PI * 2))), start, len);
-    // lathe UVs run 0..1 across each sector; use the absolute angle instead
+function sectorGeo(shape, start, len) {
+  return cached(`lathe:${shape}:${start.toFixed(3)}:${len.toFixed(3)}`, () => {
+    const g = new THREE.LatheGeometry(profile(shape), Math.max(8, Math.round(SEG * len / (Math.PI * 2))), start, len);
+    // lathe UVs run 0..1 across each sector; use the absolute angle so the
+    // body and the slice share one continuous glaze (seam at the back)
     const uv = g.attributes.uv;
-    // (the texture seam sits at the back, phi = pi)
     for (let i = 0; i < uv.count; i++) uv.setX(i, (start + uv.getX(i) * len) / (Math.PI * 2) + 0.5);
     return g;
   });
 }
 
-function cutFaceGeo(r, h) {
-  return cached(`face:${r}:${h}`, () => {
+function cutFaceGeo(shape) {
+  return cached(`face:${shape}`, () => {
+    const h = heightOf(shape);
     const s = new THREE.Shape();
     s.moveTo(0, 0);
-    profile(r, h).slice(1).forEach((v) => s.lineTo(v.x, v.y));
+    profile(shape).slice(1).forEach((v) => s.lineTo(v.x, v.y));
     s.lineTo(0, h);
     s.closePath();
-    const g = new THREE.ShapeGeometry(s, 12);
+    const g = new THREE.ShapeGeometry(s, 16);
     const pos = g.attributes.position, uv = g.attributes.uv;
-    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / r, pos.getY(i) / h);
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / CAKE_R, pos.getY(i) / h);
     return g;
   });
-}
-
-function boardGeo(r, start, len) {
-  return cached(`board:${r}:${start.toFixed(3)}:${len.toFixed(3)}`, () =>
-    new THREE.CylinderGeometry(r, r, BOARD, Math.max(8, Math.round(SEG * len / (Math.PI * 2))), 1, false, start, len));
 }
 
 let shadowTex = null;
@@ -107,7 +119,7 @@ function contactShadow() {
   );
   m.material.userData.keepTransparent = true;
   m.rotation.x = -Math.PI / 2;
-  m.position.y = -0.063;
+  m.position.y = -0.033;
   m.renderOrder = -1;
   return m;
 }
@@ -119,10 +131,10 @@ export function glazeMaterial(f, tex) {
     // studio softboxes reflect as long, slightly bent highlights
     return new THREE.MeshPhysicalMaterial({
       color: '#ffffff', map: tex.glaze,
-      normalMap: tex.glazeNormal, normalScale: new THREE.Vector2(0.35, 0.35),
-      roughness: 0.045, metalness: 0,
-      clearcoat: 0.55, clearcoatRoughness: 0.03,
-      clearcoatNormalMap: tex.glazeNormal, clearcoatNormalScale: new THREE.Vector2(0.25, 0.25),
+      normalMap: tex.glazeNormal, normalScale: new THREE.Vector2(0.3, 0.3),
+      roughness: 0.04, metalness: 0,
+      clearcoat: 0.6, clearcoatRoughness: 0.03,
+      clearcoatNormalMap: tex.glazeNormal, clearcoatNormalScale: new THREE.Vector2(0.2, 0.2),
       specularIntensity: 1, envMapIntensity: 1.0,
     });
   }
@@ -135,50 +147,73 @@ export function glazeMaterial(f, tex) {
     envMapIntensity: 0.55,
   });
 }
+const goldMaterial = () => new THREE.MeshStandardMaterial({ color: '#e0bd6a', metalness: 1, roughness: 0.28, envMapIntensity: 1.6 });
 
-const gold = () => new THREE.MeshStandardMaterial({ color: '#e0bd6a', metalness: 1, roughness: 0.25, envMapIntensity: 1.6 });
-
-// a drip hanging from y = 0: full at the top, thinning, ending in a bead
-function dripGeometry(len, r0) {
-  const bead = r0 * 1.05;
-  const pts = [
-    [0.0001, 0.01], [r0, 0], [r0 * 0.92, -len * 0.25], [r0 * 0.7, -len * 0.6],
-    [r0 * 0.62, -len + bead * 1.9], [bead, -len + bead * 0.9], [bead * 0.75, -len + bead * 0.15], [0.0001, -len],
-  ].map(([x, y]) => new THREE.Vector2(x, y));
-  return new THREE.LatheGeometry(pts, 10);
-}
-
-// a thin bead of glaze round the top edge (an arc matching a sector)
-function lipGeometry(r, start, len) {
-  return new THREE.TorusGeometry(r - CORNER * 0.28, 0.014, 8, Math.max(8, Math.round(SEG * len / (Math.PI * 2))), len)
-    .rotateX(-Math.PI / 2)
-    .rotateY(start - Math.PI / 2);
-}
+// ---------- decor: real-world sizes and how each item sits on the cake ----------
+// s = scale for the ingredient builder; lift = how far its centre sits above
+// the surface; pose = how it rests (upright shards, macarons on their edge...)
+const DECOR_SCALE = 1.45; // decor reads small at hero distance; real pieces are bold
+const DECOR = {
+  raspberry: { s: 0.3, lift: 0.1 },
+  strawberry: { s: 0.3, lift: 0.07, pose: 'side' },
+  blueberry: { s: 0.22, lift: 0.055 },
+  blackcurrant: { s: 0.2, lift: 0.045 },
+  cherry: { s: 0.32, lift: 0.09 },
+  hazelnut: { s: 0.26, lift: 0.06, pose: 'side' },
+  pistachio: { s: 0.22, lift: 0.03 },
+  mango: { s: 0.26, lift: 0.055 },
+  passion: { s: 0.32, lift: 0.06 },
+  lemon: { s: 0.36, lift: 0.13 },
+  macaron: { s: 0.36, lift: 0.14, pose: 'edge' },
+  matchaMacaron: { s: 0.36, lift: 0.14, pose: 'edge' },
+  mint: { s: 0.34, lift: 0.03, pose: 'flat' },
+  flower: { s: 0.36, lift: 0.025, pose: 'flat' },
+  gold: { s: 0.22, lift: 0.012, pose: 'flat' },
+  shard: { s: 0.5, lift: 0.17, pose: 'upright' },
+  praline: { s: 0.46, lift: 0.14, pose: 'upright' },
+  curl: { s: 0.42, lift: 0.05, pose: 'side' },
+  caramel: { s: 0.3, lift: 0.04 },
+  cocoa: { s: 0.26, lift: 0.05, pose: 'side' },
+};
 
 // ---------- the cake ----------
 export function createCake(f, tex, { decor = true } = {}) {
-  const mirror = f.finish === 'mirror';
+  const shape = f.shape || 'drum';
+  const H = heightOf(shape);
   const glaze = glazeMaterial(f, tex);
   const section = new THREE.MeshStandardMaterial({
     map: tex.section, normalMap: tex.sectionNormal, normalScale: new THREE.Vector2(0.9, 0.9),
     roughness: 0.82, side: THREE.DoubleSide, envMapIntensity: 0.6,
   });
-  const goldMat = gold();
-  const cream = new THREE.MeshStandardMaterial({ color: new THREE.Color(f.mousse).lerp(new THREE.Color('#fff8ee'), 0.75), roughness: 0.68, envMapIntensity: 0.7 });
+  const goldMat = goldMaterial();
+  const collarMat = new THREE.MeshStandardMaterial({
+    color: f.collar.color,
+    roughness: f.collar.kind === 'pearl' ? (f.collar.metal ? 0.25 : 0.3) : 0.75,
+    metalness: f.collar.metal ? 1 : 0,
+    envMapIntensity: f.collar.metal ? 1.5 : 0.7,
+  });
 
   const inner = new THREE.Group();
-  inner.position.y = -CAKE_H / 2;
+  inner.position.y = -H / 2;
   const body = new THREE.Group();
   const wedge = new THREE.Group();
   const cutFaces = [];
 
-  // presentation board + soft contact shadow (they stay put when the slice moves)
-  const ceramic = new THREE.MeshPhysicalMaterial({ color: '#f4f0ea', roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.1, envMapIntensity: 0.9 });
-  const base = new THREE.Mesh(new THREE.LatheGeometry([
-    [0.0001, -0.06], [CAKE_R * 1.2, -0.06], [CAKE_R * 1.24, -0.045], [CAKE_R * 1.25, -0.02],
-    [CAKE_R * 1.22, -0.004], [CAKE_R * 1.15, 0], [0.0001, 0],
-  ].map(([x, y]) => new THREE.Vector2(x, y)), 96), ceramic);
-  inner.add(contactShadow(), base);
+  // thin gold cake board + soft contact shadow (they stay put when the slice moves)
+  const board = new THREE.Mesh(new THREE.CylinderGeometry(CAKE_R * 1.1, CAKE_R * 1.1, 0.03, 112), goldMat);
+  board.position.y = -0.016;
+  inner.add(contactShadow(), board);
+
+  // glazed body + slice, with the cut faces hidden until it opens
+  body.add(new THREE.Mesh(sectorGeo(shape, half, Math.PI * 2 - WEDGE), glaze));
+  wedge.add(new THREE.Mesh(sectorGeo(shape, -half, WEDGE), glaze));
+  [[body, half], [body, -half], [wedge, -half], [wedge, half]].forEach(([g, phi]) => {
+    const m = new THREE.Mesh(cutFaceGeo(shape), section);
+    m.rotation.y = phi - Math.PI / 2;
+    m.visible = false;
+    cutFaces.push(m);
+    g.add(m);
+  });
 
   // geometry bins merged per material at the end: [where][key] -> geos
   const bins = { body: {}, wedge: {} };
@@ -188,94 +223,53 @@ export function createCake(f, tex, { decor = true } = {}) {
   };
   const place = (obj, phi) => (inSlice(phi) ? wedge : body).add(obj);
 
-  TIERS.forEach((t, ti) => {
-    // drum + cut faces, split into the body and the slice
-    const drumB = new THREE.Mesh(sectorGeo(t.r, t.h, half, Math.PI * 2 - WEDGE), glaze);
-    const drumW = new THREE.Mesh(sectorGeo(t.r, t.h, -half, WEDGE), glaze);
-    [drumB, drumW].forEach((m) => (m.position.y = t.y0));
-    body.add(drumB);
-    wedge.add(drumW);
-    const faces = [[body, half], [body, -half], [wedge, -half], [wedge, half]];
-    faces.forEach(([g, phi]) => {
-      const m = new THREE.Mesh(cutFaceGeo(t.r, t.h), section);
-      m.rotation.y = phi - Math.PI / 2;
-      m.position.y = t.y0;
-      m.visible = false;
-      cutFaces.push(m);
-      g.add(m);
-    });
+  // collar: crumbs / chopped nuts / pearls pressed round the bottom edge
+  let seed = 7 + f.id.length * 131;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const collarH = 0.13;
+  const count = 900;
+  for (let i = 0; i < count; i++) {
+    const phi = (i / count) * Math.PI * 2 + rnd() * 0.02;
+    const y = 0.012 + Math.pow(rnd(), 1.6) * collarH;       // denser at the very bottom
+    const size = f.collar.kind === 'pearl' ? 0.012 + rnd() * 0.01 : 0.013 + rnd() * 0.02;
+    let g;
+    if (f.collar.kind === 'pearl') g = new THREE.SphereGeometry(size, 7, 5);
+    else if (f.collar.kind === 'flake') g = new THREE.BoxGeometry(size * 2.2, size * 0.5, size * 1.6);
+    else g = new THREE.DodecahedronGeometry(size, 0).scale(1 + rnd() * 0.6, 0.6 + rnd() * 0.5, 1 + rnd() * 0.4);
+    g.rotateX(rnd() * 6).rotateY(rnd() * 6)
+      .translate(0, y, CAKE_R + size * 0.55)
+      .rotateY(phi);
+    bin(phi, 'collar', g);
+  }
 
-    // thin gold board under the upper tiers
-    if (ti > 0) {
-      const rb = t.r + 0.025;
-      const bb = new THREE.Mesh(boardGeo(rb, half, Math.PI * 2 - WEDGE), goldMat);
-      const bw = new THREE.Mesh(boardGeo(rb, -half, WEDGE), goldMat);
-      [bb, bw].forEach((m) => (m.position.y = t.y0 - BOARD / 2));
-      body.add(bb);
-      wedge.add(bw);
-    }
-
-    // glaze drips: tapered runs of uneven length ending in a bead (mirror finishes)
-    if (mirror) {
-      const n = Math.round(34 * t.r);
-      for (let i = 0; i < n; i++) {
-        const rnd = (k) => Math.abs(Math.sin(i * 12.9898 + ti * 78.233 + k * 37.7)) % 1;
-        const phi = (i / n) * Math.PI * 2 + (rnd(1) - 0.5) * 0.12;
-        const len = t.h * (0.08 + 0.62 * Math.pow(rnd(2), 2.2));
-        bin(phi, 'drip', dripGeometry(len, 0.016 + 0.012 * rnd(3))
-          .scale(1, 1, 0.5)
-          .translate(0, 0, t.r + 0.003)
-          .rotateY(phi)
-          .translate(0, t.y0 + t.h - CORNER * 0.55, 0));
-      }
-      bin(half + 0.01, 'drip', lipGeometry(t.r, half, Math.PI * 2 - WEDGE).translate(0, t.y0 + t.h - CORNER * 0.3, 0));
-      bin(0, 'drip', lipGeometry(t.r, -half, WEDGE).translate(0, t.y0 + t.h - CORNER * 0.3, 0));
-    }
-
-    // piped chantilly + fruit around the ledge this tier leaves under the next
-    const next = TIERS[ti + 1];
-    if (decor && next) {
-      const ringR = (t.r + next.r) / 2 + 0.01;
-      const count = Math.round(22 * ringR);
-      const fruit = f.decor.find(([type]) => type !== 'gold')?.[0];
-      for (let i = 0; i < count; i++) {
-        const phi = (i / count) * Math.PI * 2 + ti * 0.2;
-        const top = t.y0 + t.h;
-        if (i % 2 === 0 || !fruit) {
-          const s = 0.2 + 0.02 * ((i * 7) % 3);
-          const g = rosetteGeometry().clone().scale(s, s, s).rotateY(i * 1.3).translate(Math.sin(phi) * ringR, top, Math.cos(phi) * ringR);
-          bin(phi, 'rosette', g);
-        } else {
-          const m = makeIngredient(fruit);
-          m.scale.setScalar(fruit === 'macaron' ? 0.14 : 0.13);
-          m.position.set(Math.sin(phi) * ringR, top + 0.045, Math.cos(phi) * ringR);
-          m.rotation.set(0.2, i * 2.2, 0.1);
-          place(m, phi);
-        }
-      }
-    }
-  });
-
-  // crown of decor on the top tier
+  // decor: a tight crescent towards the back of the top, real-world sizes
   if (decor && f.decor) {
-    const top = TIERS[TIERS.length - 1];
-    const ty = top.y0 + top.h;
-    const items = f.decor.flatMap(([type, n]) => Array.from({ length: n }, () => type));
-    // centrepiece: a big rosette with the first fruit leaning on it
-    bin(1.6, 'rosette', rosetteGeometry().clone().scale(0.42, 0.5, 0.42).translate(0, ty, 0));
+    const items = f.decor.flatMap(([type, n]) => Array.from({ length: n }, () => type))
+      // big pieces first so small ones tuck around them
+      .sort((a, b) => (DECOR[b]?.s || 0.3) - (DECOR[a]?.s || 0.3));
+    const center = Math.PI + 0.35, span = 1.9;
     items.forEach((type, k) => {
-      const phi = k * 2.399 + 0.9;
-      const r = 0.18 + 0.2 * Math.sqrt((k + 1) / items.length);
+      const d = DECOR[type] || { s: 0.3, lift: 0.06 };
+      const t = items.length > 1 ? ((k * 0.618) % 1) : 0.5;      // spread evenly but not in order
+      const phi = center - span / 2 + t * span + (rnd() - 0.5) * 0.12;
+      const r = (shape === 'dome' ? 0.5 : 0.62) + (k % 3 - 1) * 0.1 + (rnd() - 0.5) * 0.05;
       const m = makeIngredient(type);
-      m.position.set(Math.sin(phi) * r, ty + (type === 'gold' ? 0.1 : 0.06), Math.cos(phi) * r);
-      m.rotation.set((k * 1.3) % 1, k * 2.1, (k * 0.7) % 0.6);
-      m.scale.setScalar(type === 'gold' ? 0.12 : type === 'macaron' ? 0.2 : type === 'mint' ? 0.2 : 0.15);
+      m.scale.setScalar(d.s * DECOR_SCALE);
+      m.position.set(Math.sin(phi) * r, surfaceY(shape, r) + d.lift * DECOR_SCALE, Math.cos(phi) * r);
+      const yaw = rnd() * Math.PI * 2;
+      if (d.pose === 'upright') m.rotation.set(0, phi + Math.PI / 2 + (rnd() - 0.5) * 0.6, (rnd() - 0.5) * 0.35);
+      else if (d.pose === 'edge') m.rotation.set(0, phi, Math.PI / 2 - 0.35);
+      else if (d.pose === 'flat') m.rotation.set(-Math.PI / 2 + (rnd() - 0.5) * 0.3, 0, yaw);
+      else if (d.pose === 'side') m.rotation.set(Math.PI / 2, yaw, 0);
+      else m.rotation.set((rnd() - 0.5) * 0.4, yaw, (rnd() - 0.5) * 0.4);
+      // on a dome, lean decor with the slope
+      if (shape === 'dome') m.rotation.x += -0.35 * (r / CAKE_R) * Math.cos(phi - Math.PI);
       place(m, phi);
     });
   }
 
   // merge the binned bits into a handful of meshes
-  const matFor = { drip: glaze, gold: goldMat, rosette: cream };
+  const matFor = { collar: collarMat };
   ['body', 'wedge'].forEach((w) => {
     Object.entries(bins[w]).forEach(([key, geos]) => {
       const m = new THREE.Mesh(mergeGeometries(geos), matFor[key]);
@@ -307,7 +301,7 @@ export function createCake(f, tex, { decor = true } = {}) {
   group.traverse((o) => {
     if (o.isMesh) {
       const isShadowCard = o.material.userData && o.material.userData.keepTransparent;
-      o.castShadow = !isShadowCard && o !== base;
+      o.castShadow = !isShadowCard && o !== board;
       o.receiveShadow = !isShadowCard;
       (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
         if (!group.userData.mats.includes(m)) group.userData.mats.push(m);
@@ -330,7 +324,7 @@ export function setCut(cake, t) {
   const w = cake.userData.wedge;
   const e = t * t * (3 - 2 * t);
   // lift the slice and carry it clear of the open face it was cut from
-  w.position.set(-0.95 * e, 0.16 * Math.sin(Math.PI * Math.min(1, t * 1.2)) + 0.05 * e, 0.95 * e);
+  w.position.set(-0.95 * e, 0.14 * Math.sin(Math.PI * Math.min(1, t * 1.2)) + 0.04 * e, 0.9 * e);
   w.rotation.set(0.06 * e, -0.5 * e, 0.03 * e);
 }
 
@@ -345,15 +339,13 @@ export function setCakeOpacity(cake, o) {
   });
 }
 
-// Point on the body's cut face of a tier (radius and height fractions of that
-// tier), in the cake's inner local space — used for story callouts.
-export function cutPoint(rf, hf, tier = 0) {
-  const t = TIERS[tier];
+// Point on the body's cut face (radius and height fractions), in the cake's
+// inner local space — used for story callouts.
+export function cutPoint(rf, hf) {
   const phi = -half - 0.002; // the face that turns toward the camera in the story
-  const r = rf * t.r;
-  return new THREE.Vector3(Math.sin(phi) * r, t.y0 + hf * t.h, Math.cos(phi) * r);
+  const r = rf * CAKE_R;
+  return new THREE.Vector3(Math.sin(phi) * r, hf * CAKE_H, Math.cos(phi) * r);
 }
-export function surfacePoint(phi, rf, hf, tier = 0) {
-  const t = TIERS[tier];
-  return new THREE.Vector3(Math.sin(phi) * rf * t.r, t.y0 + hf * t.h, Math.cos(phi) * rf * t.r);
+export function surfacePoint(phi, rf, hf) {
+  return new THREE.Vector3(Math.sin(phi) * rf * CAKE_R, hf * CAKE_H, Math.cos(phi) * rf * CAKE_R);
 }

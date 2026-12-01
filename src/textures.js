@@ -114,6 +114,7 @@ export function makeSection(f) {
   const seed = hashStr(f.id) ^ 0x1234;
   const { fbm } = makeNoise(seed);
   const L = LAYERS;
+  const cInsert2 = rgb(f.insert2 || f.insert);
   const cMousse = rgb(f.mousse), cInsert = rgb(f.insert), cCrunch = rgb(f.crunch), cBase = rgb(f.base), cGlaze = rgb(f.glaze);
   const confit = /confit|compote/i.test(f.insertName);
 
@@ -134,6 +135,7 @@ export function makeSection(f) {
       const crunchTop = L.crunch[1] + wob(u, 2, 0.03);
       const insLo = L.insert[0] + wob(u, 3, 0.025), insHi = L.insert[1] + wob(u, 4, 0.025);
       const insR = L.insertR + wob(v, 5, 0.02);
+      const ins2Lo = L.insert2[0] + wob(u, 6, 0.02), ins2Hi = L.insert2[1] + wob(u, 7, 0.02);
       let c, h;
       const tex = fbm(u * 40, v * 32, 4);
       if (u > 0.985 || v > 0.975) {
@@ -157,6 +159,11 @@ export function makeSection(f) {
         if (confit && fbm(u * 55 + 7, v * 55, 2) > 0.66) k -= 0.25;
         c = cInsert.map((x) => x * (1 + k));
         h = 0.62 + k * 0.4;
+      } else if (u < insR && v > ins2Lo && v < ins2Hi) {
+        // second insert: a dense, silky crémeux
+        const k = (tex - 0.5) * 0.06;
+        c = cInsert2.map((x) => x * (1 + k));
+        h = 0.56 + k * 0.3;
       } else {
         // mousse: soft, aerated, slightly mottled
         const bub = fbm(u * 150, v * 150, 2);
