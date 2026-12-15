@@ -33,9 +33,9 @@ export const state = {
 // 01 glaze (whole), 02 mousse, 03 insert, 04 base (slice out).
 const STORY_POSES = [
   { x: 1.4, y: -0.05, z: 1.2, rx: 0.6, ry: -0.5, rz: -0.1, s: 1.25 },
-  { x: 1.65, y: -0.15, z: 0.4, rx: 0.42, ry: -0.65, rz: 0.04, s: 1.0 },
-  { x: 1.65, y: -0.1, z: 0.7, rx: 0.3, ry: -0.55, rz: -0.03, s: 1.0 },
-  { x: 1.65, y: 0.0, z: 0.6, rx: 0.32, ry: -0.7, rz: 0.05, s: 1.0 },
+  { x: 1.35, y: -0.15, z: 0.4, rx: 0.42, ry: -0.65, rz: 0.04, s: 1.0 },
+  { x: 1.35, y: -0.1, z: 0.7, rx: 0.3, ry: -0.55, rz: -0.03, s: 1.0 },
+  { x: 1.35, y: 0.0, z: 0.6, rx: 0.32, ry: -0.7, rz: 0.05, s: 1.0 },
 ];
 
 export class Experience {
@@ -201,6 +201,7 @@ export class Experience {
   // inner-local point -> screen px
   project(cake, local) {
     const v = this.tmpV.copy(local);
+    v.y *= cake.userData.yScale || 1;
     cake.userData.mesh.localToWorld(v);
     v.project(this.camera);
     return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight, z: v.z };
@@ -237,6 +238,14 @@ export class Experience {
     }
 
     // ---------- cakes ----------
+    // only the centre cake casts shadows: the side cakes would double the
+    // shadow-map work for detail nobody sees
+    if (this.shadowFor !== state.active) {
+      this.shadowFor = state.active;
+      this.bags.forEach((cake, i) => cake.traverse((o) => {
+        if (o.isMesh && o.receiveShadow) o.castShadow = i === state.active && o !== cake.userData.board;
+      }));
+    }
     const activeF = state.active + state.drag;
     const intro = state.intro;
     this.bags.forEach((cake, i) => {
@@ -361,7 +370,7 @@ export class Experience {
 
   // Cut-out product renders straight from the 3D cakes, for the shop and the
   // vitrine. One offscreen renderer does every pass, then is thrown away.
-  async renderAllThumbs(textures, ingTypes) {
+  async renderAllThumbs(textures, ingTypes, { onlyCut = false } = {}) {
     const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     r.setPixelRatio(1);
     r.toneMapping = THREE.NeutralToneMapping;
@@ -377,8 +386,8 @@ export class Experience {
       const w = 640, h = 560;
       r.setSize(w, h, false);
       const cam = new THREE.PerspectiveCamera(26, w / h, 0.1, 50);
-      cam.position.set(cut ? -0.75 : 0, cut ? 2.7 : 2.2, cut ? 6.6 : 4.6);
-      cam.lookAt(cut ? -0.75 : 0, -0.1, cut ? 0.25 : 0);
+      cam.position.set(cut ? 0.3 : 0, cut ? 2.5 : 2.2, cut ? 5.6 : 4.6);
+      cam.lookAt(cut ? 0.3 : 0, -0.1, cut ? 0.25 : 0);
       const out = [];
       for (let i = 0; i < textures.length; i++) {
         const cake = createCake(FLAVORS[i], textures[i]);
@@ -393,6 +402,13 @@ export class Experience {
       return out;
     };
 
+    if (onlyCut) {
+      // re-render just the sliced views (once the cut models have loaded)
+      const cutThumbs = await cakes(true);
+      r.dispose();
+      r.forceContextLoss();
+      return { cutThumbs };
+    }
     const thumbs = await cakes(false);
     const cutThumbs = await cakes(true);
 

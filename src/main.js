@@ -17,6 +17,7 @@ import { FLAVORS, DEFAULT_FLAVOR } from './flavors.js';
 import { Experience, state } from './scene.js';
 import { loadCakeTextures } from './textures.js';
 import { loadModels } from './models.js';
+import { attachCutModel } from './cake.js';
 import { createPreloader } from './preloader.js';
 import { createHero, applyTheme } from './hero.js';
 import { createStory, createStorm } from './story.js';
@@ -106,6 +107,15 @@ async function boot() {
   lenis.start();
   hero.intro();
   ScrollTrigger.refresh();
+
+  // the sliced ("cut") models are big, so they load after the page appears;
+  // until then a slice opens on the procedural layers
+  loadModels(['cuts']).then(async () => {
+    const attached = exp.bags.map((cake) => attachCutModel(cake));
+    if (!attached.some(Boolean)) return;
+    const { cutThumbs } = await exp.renderAllThumbs(textures, [], { onlyCut: true });
+    document.querySelectorAll('.hang img.back').forEach((img, i) => { if (cutThumbs[i]) img.src = cutThumbs[i]; });
+  });
 }
 
 function setupChrome(hero) {

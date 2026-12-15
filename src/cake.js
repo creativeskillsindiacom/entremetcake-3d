@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { makeIngredient } from './ingredients.js';
-import { instance } from './models.js';
+import { instance, poseSlice } from './models.js';
 
 // A real entremet, as patisseries make them: one low, wide cake (20 cm across,
 // about 6 cm tall) with dead-straight sides and a small rounded top edge — or
@@ -280,12 +280,20 @@ export function createCake(f, tex, { decor = true } = {}) {
 
   inner.add(body, wedge);
 
-  // a scanned model (public/models/manifest.json) replaces the whole cake;
-  // the procedural one comes back only when the slice is cut, to show the layers
+  // a supplied model (public/models/manifest.json) replaces the procedural
+  // cake and its board; its "cut" twin takes over when the slice opens (see
+  // attachCutModel). Without a cut twin the procedural layers show instead.
   const model = decor ? instance('cakes', f.id) : null;
+  // callouts are placed on the procedural cake; squash their height to the
+  // supplied model's real height so they land on it (measured before the
+  // model is parented, so only its own transform counts)
+  if (model) model.updateMatrixWorld(true);
+  const shell = model && (model.getObjectByName('glaze_shell') || model);
+  const yScale = model ? new THREE.Box3().setFromObject(shell).max.y / H : 1;
   if (model) {
     inner.add(model);
     body.visible = wedge.visible = false;
+    board.visible = false;
   }
 
   const group = new THREE.Group();
@@ -294,7 +302,11 @@ export function createCake(f, tex, { decor = true } = {}) {
   group.userData.wedge = wedge;
   group.userData.faces = cutFaces;
   group.userData.model = model;
+  group.userData.cutModel = null;
+  group.userData.flavor = f;
+  group.userData.yScale = yScale;
   group.userData.body = body;
+  group.userData.board = board;
   group.userData.glaze = glaze;
   group.userData.cut = 0;
   group.userData.mats = [];
@@ -308,7 +320,35 @@ export function createCake(f, tex, { decor = true } = {}) {
       });
     }
   });
+  if (decor) attachCutModel(group);
   return group;
+}
+
+// Give a cake its cut model, if one has loaded (cut models load in the
+// background after the page appears, so this runs again then).
+export function attachCutModel(cake) {
+  const ud = cake.userData;
+  if (!ud.model || ud.cutModel) return false;
+  const cm = instance('cuts', ud.flavor.id);
+  if (!cm) return false;
+  cm.visible = false;
+  const casting = ud.model.getObjectByProperty('isMesh', true)?.castShadow ?? true;
+  cm.traverse((o) => { if (o.isMesh) o.castShadow = casting; });
+  ud.mesh.add(cm);
+  ud.cutModel = cm;
+  cm.traverse((o) => {
+    if (o.isMesh) {
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+        if (!ud.mats.includes(m)) ud.mats.push(m);
+      });
+    }
+  });
+  // re-apply the current cut and opacity to the new parts
+  const t = ud.cut;
+  ud.cut = -1;
+  setCut(cake, t);
+  if (ud.opacity !== undefined) setCakeOpacity(cake, ud.opacity, true);
+  return true;
 }
 
 // slide the slice out of the cake (0 = whole, 1 = fully out)
@@ -316,25 +356,42 @@ export function setCut(cake, t) {
   if (Math.abs(cake.userData.cut - t) < 0.0005) return;
   cake.userData.cut = t;
   const open = t > 0.002;
-  cake.userData.faces.forEach((m) => (m.visible = open));
-  if (cake.userData.model) {
-    cake.userData.model.visible = !open;
-    cake.userData.body.visible = cake.userData.wedge.visible = open;
-  }
-  const w = cake.userData.wedge;
   const e = t * t * (3 - 2 * t);
+  const ud = cake.userData;
+  if (ud.cutModel) {
+    // supplied models: swap to the cut twin and slide its own slice out
+    ud.model.visible = !open;
+    ud.cutModel.visible = open;
+    ud.body.visible = ud.wedge.visible = false;
+    if (open) poseSlice(ud.cutModel, e);
+    return;
+  }
+  ud.faces.forEach((m) => (m.visible = open));
+  if (ud.model) {
+    ud.model.visible = !open;
+    ud.body.visible = ud.wedge.visible = open;
+    ud.board.visible = open;
+  }
+  const w = ud.wedge;
   // lift the slice and carry it clear of the open face it was cut from
   w.position.set(-0.95 * e, 0.14 * Math.sin(Math.PI * Math.min(1, t * 1.2)) + 0.04 * e, 0.9 * e);
   w.rotation.set(0.06 * e, -0.5 * e, 0.03 * e);
 }
 
-export function setCakeOpacity(cake, o) {
+export function setCakeOpacity(cake, o, force = false) {
+  if (!force && cake.userData.opacity === o) return;
+  cake.userData.opacity = o;
   cake.visible = o > 0.01;
   const tr = o < 0.985;
   cake.userData.mats.forEach((m) => {
-    m.opacity = o;
+    if (m.userData.baseOpacity === undefined) {
+      m.userData.baseOpacity = m.opacity;
+      m.userData.baseTransparent = m.transparent;
+    }
+    m.opacity = o * m.userData.baseOpacity;
     if (m.userData.keepTransparent) return;
-    if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
+    const want = tr || m.userData.baseTransparent;
+    if (m.transparent !== want) { m.transparent = want; m.needsUpdate = true; }
     m.depthWrite = !tr;
   });
 }

@@ -43,18 +43,12 @@ Prices ($68 for an 8-inch entremet that serves 8–10, $9.50 a petit gâteau) ar
 - `src/textures.js`: procedural PBR maps: marbled glaze colour with a wavy normal map, fine velvet spray grain, and a cross-section with sponge pores, crunch flakes and aerated mousse (each with its own normal map).
 - Tone mapping is Khronos PBR Neutral, so glaze colours stay true.
 
-## Dropping in scanned 3D models (optional)
+## 3D cake models
 
-Every cake and ingredient is built in code by default. To use a photo-scanned or hand-modelled `.glb` / `.gltf` instead (Draco and Meshopt compression supported):
+The cakes come from `.glb` models in `public/models/` (Blender exports, Draco-compressed), listed in `public/models/manifest.json`:
 
-1. Put the file in `public/models/`.
-2. List it in `public/models/manifest.json`. Keys are flavour ids from `src/flavors.js` and ingredient types from `src/ingredients.js`:
+- `cakes`: the whole cake for each flavour id, e.g. `raspberry-pistachio.glb`. Loaded during the preloader.
+- `cuts`: the same cake with a slice taken out, e.g. `raspberry-pistachio_cut.glb`. The cake's meshes end in `_cake`, and the slice's meshes sit under a node named `slice_pivot`, placed beside the cake. Cut models load in the background after the page appears. The site finds the gap and the slice tip, then animates the slice from inside the gap to its spot beside the cake.
+- `ingredients` (optional): models for the floating ingredients, keyed by type from `src/ingredients.js`.
 
-```json
-{
-  "cakes": { "raspberry-pistachio": "raspberry-pistachio.glb" },
-  "ingredients": { "raspberry": "raspberry.glb", "mint": "mint.glb" }
-}
-```
-
-Models are centred and scaled automatically. A cake is sized to the 9" footprint and sits on the stand; an ingredient fits the same size as the procedural one. A scanned cake shows everywhere except when it is sliced: scans have no inside, so the layered procedural cake takes over for the cut view. Check each model's licence before you publish it.
+Models are centred and scaled automatically (the gold board = the cake's footprint), and the cut model reuses its whole model's scale so the two swap without a jump. Any flavour without a model falls back to the procedural cake in `src/cake.js`. `MODEL_GAP_ANGLE` in `src/models.js` is the slice direction measured on the supplied models; if a re-export changes it, the console warns and that cut model uses its own measurement.

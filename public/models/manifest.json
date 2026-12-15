@@ -1,4 +1,25 @@
 {
-  "cakes": {},
+  "cakes": {
+    "grand-cru-chocolate": "grand-cru-chocolate.glb",
+    "mango-passion": "mango-passion.glb",
+    "salted-caramel": "salted-caramel.glb",
+    "matcha-strawberry": "matcha-strawberry.glb",
+    "raspberry-pistachio": "raspberry-pistachio.glb",
+    "lemon-yuzu": "lemon-yuzu.glb",
+    "cassis-violette": "cassis-violette.glb",
+    "black-forest": "black-forest.glb",
+    "hazelnut-praline": "hazelnut-praline.glb"
+  },
+  "cuts": {
+    "grand-cru-chocolate": "grand-cru-chocolate_cut.glb",
+    "mango-passion": "mango-passion_cut.glb",
+    "salted-caramel": "salted-caramel_cut.glb",
+    "matcha-strawberry": "matcha-strawberry_cut.glb",
+    "raspberry-pistachio": "raspberry-pistachio_cut.glb",
+    "lemon-yuzu": "lemon-yuzu_cut.glb",
+    "cassis-violette": "cassis-violette_cut.glb",
+    "black-forest": "black-forest_cut.glb",
+    "hazelnut-praline": "hazelnut-praline_cut.glb"
+  },
   "ingredients": {}
 }
